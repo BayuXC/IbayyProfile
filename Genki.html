@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GenkiiHio</title>
+<meta name="description" content="Link GenkiiHio: dukung lewat Saweria atau gabung server Discord.">
+<meta name="theme-color" content="#1a1d1a">
+<meta property="og:title" content="GenkiiHio">
+<meta property="og:description" content="Dukung lewat Saweria atau gabung server Discord.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23c4281f' stroke-width='3'/%3E%3Cpath d='M16 2v8M16 22v8M2 16h8M22 16h8' stroke='%23c4281f' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Wet+Paint&family=Special+Elite&display=swap" rel="stylesheet">
+<noscript><style>.bar{display:none}</style></noscript>
+<style>
+  :root {
+    --wall: #1a1d1a;
+    --bone: #d8d0bb;
+    --blood: #c4281f;
+    --rust: #a4471f;
+    --flash: #ffd98a;
+    --ink: #241a14;
+    --dk: .62;            /* gelapnya ruangan di luar senter, diubah lewat JS */
+    --x: 50%;
+    --y: 30%;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--wall); }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    color: var(--bone);
+    font-family: 'Special Elite', 'Courier New', monospace;
+    line-height: 1.5;
+    background:
+      radial-gradient(ellipse 70% 45% at 90% 0%, #4d0d0b 0, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 0% 100%, #2e1b10 0, transparent 70%),
+      var(--wall);
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M16 2v10M16 20v10M2 16h10M20 16h10' stroke='%23ffd98a' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='%23c4281f' stroke-width='2'/%3E%3C/svg%3E") 16 16, crosshair;
+    -webkit-user-select: none;
+    user-select: none;
+    overflow-x: hidden;
+  }
+  a, button { cursor: inherit; }
+
+  /* grain statis, murah buat performa */
+  body::before {
+    content: "";
+    position: fixed; inset: 0; z-index: 5;
+    pointer-events: none;
+    opacity: .22;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    mix-blend-mode: overlay;
+  }
+
+  .stage {
+    position: relative; z-index: 1;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 56px 20px 150px;
+    text-align: center;
+  }
+
+  /* avatar dengan crosshair */
+  .avatar {
+    position: relative;
+    width: 132px; height: 132px;
+    margin: 0 auto;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px var(--bone), 0 0 0 9px rgba(122, 16, 16, .6);
+  }
+  .avatar::before, .avatar::after {
+    content: "";
+    position: absolute;
+    background: var(--blood);
+    z-index: 2;
+    pointer-events: none;
+  }
+  .avatar::before { left: -26px; right: -26px; top: 50%; height: 1px; }
+  .avatar::after  { top: -26px; bottom: -26px; left: 50%; width: 1px; }
+  .avatar img, .avatar .initial {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .avatar .initial {
+    display: grid; place-items: center;
+    background: #2a1512;
+    font: 4rem/1 'Rubik Wet Paint', Impact, sans-serif;
+    color: var(--blood);
+  }
+  .avatar img { filter: contrast(1.1) saturate(.75); }
+  .avatar.nopic img { display: none; }
+
+  h1 {
+    margin: 34px 0 0;
+    font: 400 clamp(2.7rem, 13vw, 3.8rem)/1.05 'Rubik Wet Paint', Impact, sans-serif;
+    color: var(--blood);
+    text-shadow: 0 2px 0 #000, 0 0 26px rgba(196, 40, 31, .35);
+  }
+  .tagline { margin: 6px 0 0; opacity: .85; }
+
+  /* link berbentuk toe tag */
+  .links { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 22px; }
+  .tag {
+    --tilt: -1.2deg;
+    position: relative;
+    display: block;
+    padding: 18px 20px 18px 76px;
+    text-align: left;
+    text-decoration: none;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 90% 88%, rgba(122, 16, 16, .38), transparent 34%),
+      linear-gradient(100deg, #ddd5bf, #c8bfa5);
+    clip-path: polygon(0 12px, 18px 0, 100% 0, 100% 100%, 18px 100%, 0 calc(100% - 12px));
+    transform: rotate(var(--tilt));
+    transform-origin: 38px 50%;
+    transition: transform .25s;
+  }
+  .links li:nth-child(even) .tag { --tilt: .9deg; }
+  .tag::before {
+    content: "";
+    position: absolute; left: 28px; top: 50%;
+    width: 20px; height: 20px; margin-top: -10px;
+    border-radius: 50%;
+    background: var(--wall);
+    box-shadow: 0 0 0 3px #b3a98c, inset 0 2px 3px #000;
+  }
+  .tag:hover, .tag:focus-visible { transform: rotate(0); animation: swing .7s ease-out; }
+  .tag:focus-visible { outline: none; box-shadow: inset 0 0 0 3px #a4471f; }
+  @keyframes swing {
+    from { transform: rotate(var(--tilt)); }
+    30%  { transform: rotate(2.2deg); }
+    60%  { transform: rotate(-1deg); }
+    to   { transform: rotate(0); }
+  }
+  .tag .name { display: block; font-size: 1.15rem; }
+  .tag .sub  { display: block; font-size: .88rem; opacity: .75; }
+
+  .hint { margin: 44px 0 0; font-size: .85rem; opacity: .8; }
+
+  /* senter */
+  .dark {
+    position: fixed; inset: 0; z-index: 20;
+    pointer-events: none;
+    background: radial-gradient(circle 200px at var(--x) var(--y),
+      rgba(0,0,0,0) 0,
+      rgba(0,0,0,calc(var(--dk) * .3)) 45%,
+      rgba(0,0,0,var(--dk)) 100%);
+  }
+
+  #holes { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  #fx    { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
+
+  .muzzle {
+    position: fixed;
+    width: var(--s); height: var(--s);
+    margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0, var(--flash) 18%, rgba(255, 140, 40, .55) 38%, transparent 68%);
+    mix-blend-mode: screen;
+    opacity: 0;
+    animation: muzzle 100ms ease-out forwards;
+  }
+  @keyframes muzzle {
+    0%   { opacity: 1; transform: scale(.6); }
+    100% { opacity: 0; transform: scale(1.15); }
+  }
+
+  /* bar senjata */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 8px;
+    padding: 28px 10px max(10px, env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, rgba(0, 0, 0, .78));
+  }
+  .bar button, .bar output {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-width: 66px;
+    padding: 8px 10px;
+    font: inherit; font-size: .8rem;
+    color: var(--bone);
+    background: rgba(216, 208, 187, .08);
+    border: 1px solid rgba(216, 208, 187, .3);
+  }
+  .bar button:focus-visible { outline: 2px solid var(--flash); outline-offset: 2px; }
+  .bar .wp[aria-pressed="true"] { border-color: var(--rust); background: rgba(164, 71, 31, .3); }
+  .bar svg { width: 54px; height: 28px; fill: currentColor; }
+  .bar output { font-variant-numeric: tabular-nums; }
+  #snd[aria-pressed="false"] { text-decoration: line-through; opacity: .7; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tag { transition: none; }
+    .tag:hover, .tag:focus-visible { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<main class="stage">
+  <div class="avatar" id="avatar">
+    <span class="initial" aria-hidden="true">G</span>
+    <img id="pic" width="132" height="132" alt="Foto profil GenkiiHio" referrerpolicy="no-referrer"
+         src="https://ugc.production.linktr.ee/3ea33624-e4a0-4234-96fd-19d0405e4109_27371.jpeg?io=true&amp;size=avatar-v3_0">
+  </div>
+
+  <h1>GenkiiHio</h1>
+  <p class="tagline">wok wok</p>
+
+  <ul class="links">
+    <li>
+      <a class="tag" href="https://saweria.co/GenkiHio" target="_blank" rel="noopener noreferrer">
+        <span class="name">Dukung GenkiHio</span>
+        <span class="sub">Saweria</span>
+      </a>
+    </li>
+    <li>
+      <a class="tag" href="https://discord.gg/BYBQ9U2Dj" target="_blank" rel="noopener noreferrer">
+        <span class="name">INDO CREATIONS ROLEPLAY</span>
+        <span class="sub">Server Discord</span>
+      </a>
+    </li>
+  </ul>
+
+  <p class="hint">FOLLOW WOY.</p>
+</main>
+
+<canvas id="holes" aria-hidden="true"></canvas>
+<div class="dark" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+
+<div class="bar" role="toolbar" aria-label="Senjata">
+  <button class="wp" data-gun="pistol" aria-pressed="true">
+    <svg viewBox="0 0 200 120" aria-hidden="true"><rect x="14" y="16" width="160" height="30" rx="3"/><path d="M56 46h46l-4 20-14 48H54l10-48z"/><path d="M104 48h22v8h-14z"/></svg>
+    1 Pistol
+  </button>
+  <button class="wp" data-gun="shotgun" aria-pressed="false">
+    <svg viewBox="0 0 300 80" aria-hidden="true"><rect x="70" y="16" width="228" height="9" rx="2"/><rect x="70" y="28" width="196" height="8" rx="2"/><rect x="130" y="28" width="52" height="15" rx="3"/><rect x="38" y="14" width="50" height="28" rx="3"/><path d="M0 26l38-8v34l-26 10L0 56z"/></svg>
+    2 Shotgun
+  </button>
+  <button class="wp" data-gun="smg" aria-pressed="false">
+    <svg viewBox="0 0 260 110" aria-hidden="true"><rect x="22" y="24" width="188" height="26" rx="3"/><rect x="208" y="32" width="48" height="8"/><rect x="60" y="16" width="14" height="8"/><path d="M96 50h24l-4 56H92z"/><path d="M144 50h22l-4 38h-18z"/><rect x="0" y="30" width="26" height="8"/></svg>
+    3 SMG
+  </button>
+  <output id="ammo">12/12</output>
+  <button id="snd" aria-pressed="true" title="Nyalakan atau matikan suara (M)">Suara</button>
+</div>
+
+<script>
+(() => {
+  const root   = document.documentElement;
+  const stage  = document.querySelector('.stage');
+  const cv     = document.getElementById('holes');
+  const ctx    = cv.getContext('2d');
+  const fx     = document.getElementById('fx');
+  const ammoEl = document.getElementById('ammo');
+  const btns   = [...document.querySelectorAll('.wp')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- foto profil: kalau gagal load, pakai huruf G ---------- */
+  const pic = document.getElementById('pic');
+  const showFallback = () => document.getElementById('avatar').classList.add('nopic');
+  pic.addEventListener('error', showFallback);
+  if (pic.complete && pic.naturalWidth === 0) showFallback();
+
+  /* ---------- data senjata ---------- */
+  // gap = jeda minimal antar tembakan (ms)
+  const guns = {
+    pistol:  { mag: 12, pellets: 1, spread: 0,  kick: 5,  size: 150, vol: .35, gap: 140, auto: false, reload: 900 },
+    shotgun: { mag: 6,  pellets: 8, spread: 90, kick: 12, size: 260, vol: .6,  gap: 650, auto: false, reload: 1400 },
+    smg:     { mag: 30, pellets: 1, spread: 14, kick: 3,  size: 120, vol: .25, gap: 85,  auto: true,  reload: 1100 }
+  };
+  Object.entries(guns).forEach(([k, g]) => g.name = k);
+
+  let cur = 'pistol';
+  const ammo = { pistol: 12, shotgun: 6, smg: 30 };
+  const busy = { pistol: false, shotgun: false, smg: false };
+  let last = 0, sound = true;
+
+  function hud() {
+    ammoEl.textContent = busy[cur] ? 'Isi ulang' : ammo[cur] + '/' + guns[cur].mag;
+  }
+
+  function pick(n) {
+    cur = n;
+    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gun === n)));
+    hud();
+  }
+
+  /* ---------- suara (disintesis, tanpa file audio) ---------- */
+  let ac, noiseBuf;
+  function audio() {
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function noise(a) {
+    if (!noiseBuf) {
+      const n = a.sampleRate * .6;
+      noiseBuf = a.createBuffer(1, n, a.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuf;
+  }
+  function bang(g) {
+    if (!sound) return;
+    const a = audio(); if (!a) return;
+    const t = a.currentTime, long = g.pellets > 1;
+
+    const src = a.createBufferSource(); src.buffer = noise(a);
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(long ? 3200 : 5000, t);
+    lp.frequency.exponentialRampToValueAtTime(300, t + .18);
+    const v = a.createGain();
+    v.gain.setValueAtTime(g.vol, t);
+    v.gain.exponentialRampToValueAtTime(.001, t + (long ? .45 : .22));
+    src.connect(lp).connect(v).connect(a.destination);
+    src.start(t); src.stop(t + .5);
+
+    const o = a.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.exponentialRampToValueAtTime(40, t + .12);
+    const ov = a.createGain();
+    ov.gain.setValueAtTime(g.vol * .9, t);
+    ov.gain.exponentialRampToValueAtTime(.001, t + .15);
+    o.connect(ov).connect(a.destination);
+    o.start(t); o.stop(t + .16);
+  }
+  function clack() {
+    if (!sound) return;
+    const a = audio(); if (!a) return;
+    const t = a.currentTime;
+    const o = a.createOscillator(); o.type = 'square';
+    o.frequency.setValueAtTime(1500, t);
+    const v = a.createGain();
+    v.gain.setValueAtTime(.06, t);
+    v.gain.exponentialRampToValueAtTime(.001, t + .04);
+    o.connect(v).connect(a.destination);
+    o.start(t); o.stop(t + .05);
+  }
+
+  /* ---------- lubang peluru (canvas, maksimal 90 biar ringan) ---------- */
+  const holes = [];
+  function sizeCanvas() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = innerWidth * dpr;
+    cv.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redraw();
+  }
+  function drawHole(h) {
+    const { x, y, r } = h;
+    const gr = ctx.createRadialGradient(x, y, r * .4, x, y, r * 3);
+    gr.addColorStop(0, 'rgba(0,0,0,.55)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.arc(x, y, r * 3, 0, 6.283); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 5; i++) {
+      const a = h.rot + i * 1.26 + Math.sin(h.rot * (i + 1)) * .3;
+      const l = r * (1.6 + (Math.sin(h.rot * 7 * (i + 1)) + 1) / 2 * 2.2);
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8);
+      ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#050505';
+    ctx.beginPath(); ctx.arc(x, y, r * .7, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(216,208,187,.35)';
+    ctx.beginPath(); ctx.arc(x, y, r * .7, 0, 6.283); ctx.stroke();
+  }
+  function redraw() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    holes.forEach(drawHole);
+  }
+  function addHole(x, y, s) {
+    const h = { x, y, r: (5 + Math.random() * 3) * s, rot: Math.random() * 6.283 };
+    holes.push(h);
+    if (holes.length > 90) { holes.shift(); redraw(); } else drawHole(h);
+  }
+
+  /* ---------- cahaya: senter + kilatan ---------- */
+  let base = .62, introDone = false, lastBurst = 0;
+  const lit = a => root.style.setProperty('--dk', a);
+
+  // kilatan layar dibatasi maks ~3x per detik (aman buat yang sensitif cahaya)
+  function burst() {
+    if (reduce || !introDone) return;
+    const t = performance.now();
+    if (t - lastBurst < 340) return;
+    lastBurst = t;
+    lit(.3);
+    setTimeout(() => lit(base), 70);
+  }
+
+  function intro() {
+    if (reduce) { base = .5; lit(base); introDone = true; return; }
+    lit(1);
+    [[400, base], [520, 1], [580, base]].forEach(([ms, v]) => setTimeout(() => lit(v), ms));
+    setTimeout(() => { introDone = true; flickerLoop(); }, 700);
+  }
+  function flickerLoop() {
+    setTimeout(() => {
+      if (!document.hidden) {
+        lit(.95);
+        setTimeout(() => lit(base), 70);
+        setTimeout(() => lit(.9), 150);
+        setTimeout(() => lit(base), 210);
+      }
+      flickerLoop();
+    }, 7000 + Math.random() * 9000);
+  }
+
+  let nx = 0, ny = 0, raf = 0;
+  function aim(x, y) {
+    nx = x; ny = y;
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      root.style.setProperty('--x', nx + 'px');
+      root.style.setProperty('--y', ny + 'px');
+    });
+  }
+
+  /* ---------- tembak ---------- */
+  function flash(x, y, g) {
+    if (reduce) return;
+    const el = document.createElement('i');
+    el.className = 'muzzle';
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.setProperty('--s', g.size + 'px');
+    el.addEventListener('animationend', () => el.remove());
+    fx.appendChild(el);
+  }
+  function kick(g) {
+    if (reduce) return;
+    const dx = (Math.random() - .5) * g.kick, dy = -g.kick * .6;
+    stage.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'translate(0,0)' }],
+                  { duration: 120, easing: 'ease-out' });
+    const b = btns.find(b => b.dataset.gun === g.name);
+    if (b) b.animate([{ transform: 'translateY(-4px) rotate(-3deg)' }, { transform: 'none' }], { duration: 110 });
+  }
+
+  function reload() {
+    const n = cur;
+    if (busy[n] || ammo[n] === guns[n].mag) return;
+    busy[n] = true; hud(); clack();
+    setTimeout(() => { ammo[n] = guns[n].mag; busy[n] = false; clack(); hud(); }, guns[n].reload);
+  }
+
+  function fire(x, y) {
+    const g = guns[cur];
+    const now = performance.now();
+    if (busy[cur] || now - last < g.gap) return;
+    if (ammo[cur] <= 0) { reload(); return; }
+    last = now;
+    ammo[cur]--; hud();
+
+    bang(g); flash(x, y, g); burst(); kick(g);
+    for (let i = 0; i < g.pellets; i++) {
+      const r = Math.random() * g.spread, a = Math.random() * 6.283;
+      addHole(x + Math.cos(a) * r, y + Math.sin(a) * r, g.pellets > 1 ? .6 : 1);
+    }
+    if (ammo[cur] === 0) setTimeout(reload, 250);
+  }
+
+  /* ---------- input ---------- */
+  let hold = null, px = 0, py = 0;
+  const stop = () => { clearInterval(hold); hold = null; };
+
+  addEventListener('pointerdown', e => {
+    if (e.target.closest('.bar')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    px = e.clientX; py = e.clientY;
+    aim(px, py);
+    fire(px, py);
+    if (guns[cur].auto) {
+      stop();
+      hold = setInterval(() => fire(px, py), guns.smg.gap);
+    }
+  });
+  addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; aim(px, py); });
+  ['pointerup', 'pointercancel', 'blur'].forEach(t => addEventListener(t, stop));
+
+  // pengguna keyboard: senter ikut ke link yang difokus
+  addEventListener('focusin', e => {
+    const r = e.target.getBoundingClientRect();
+    if (e.target.classList.contains('tag')) aim(r.left + r.width / 2, r.top + r.height / 2);
+  });
+
+  btns.forEach(b => b.addEventListener('click', () => pick(b.dataset.gun)));
+  const snd = document.getElementById('snd');
+  const toggleSound = () => { sound = !sound; snd.setAttribute('aria-pressed', String(sound)); };
+  snd.addEventListener('click', toggleSound);
+
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === '1') pick('pistol');
+    else if (k === '2') pick('shotgun');
+    else if (k === '3') pick('smg');
+    else if (k === 'r') reload();
+    else if (k === 'm') toggleSound();
+  });
+
+  addEventListener('resize', sizeCanvas);
+  sizeCanvas();
+  hud();
+  intro();
+})();
+</script>
+</body>
+</html>
